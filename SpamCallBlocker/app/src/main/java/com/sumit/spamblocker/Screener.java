@@ -17,9 +17,9 @@ public final class Screener {
                 == PackageManager.PERMISSION_GRANTED;
         boolean contact = readable && !n.isEmpty() && isContact(c, rawNumber);
         Rules.Verdict v = Rules.decide(n, hidden, readable, contact, !n.isEmpty() && store.isSpam(n),
-                n.isEmpty() ? 0L : store.lastBlocked(n), now);
-        if (v == Rules.Verdict.BLOCK_UNKNOWN) store.setLastBlocked(n, now);
-        if (v.block) store.addLog(now, n, v.label);
+                n.isEmpty() ? 0L : store.lastBlocked(n), now, store.windowMinutes() * 60_000L);
+        if (v == Rules.Verdict.SILENCE_UNKNOWN) store.setLastBlocked(n, now);
+        if (v.block || v.silence) store.addLog(now, n, v.label);
         return v;
     }
 

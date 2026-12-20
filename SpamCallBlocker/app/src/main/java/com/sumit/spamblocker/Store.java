@@ -15,6 +15,7 @@ public final class Store {
     private static final String KEY_SPAM = "spam_list";
     private static final String KEY_LOG = "blocked_log";
     private static final String KEY_LAST = "last_blocked_";
+    private static final String KEY_WINDOW = "window_minutes";
     public static final int LOG_MAX = 300;
 
     private final SharedPreferences p;
@@ -39,6 +40,12 @@ public final class Store {
         s.remove(normalized);
         p.edit().putStringSet(KEY_SPAM, s).commit();
     }
+
+    public synchronized int windowMinutes() {
+        return Rules.clampMinutes(p.getInt(KEY_WINDOW, Rules.DEFAULT_WINDOW_MIN));
+    }
+
+    public synchronized void setWindowMinutes(int m) { p.edit().putInt(KEY_WINDOW, Rules.clampMinutes(m)).commit(); }
 
     public synchronized long lastBlocked(String normalized) { return p.getLong(KEY_LAST + normalized, 0L); }
 

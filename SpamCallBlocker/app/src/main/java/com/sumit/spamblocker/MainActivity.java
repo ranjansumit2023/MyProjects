@@ -67,12 +67,34 @@ public class MainActivity extends Activity {
         if (!on) button("Turn on protection", "btn_role", v -> askRole());
 
         boolean ct = contactsOn();
-        status(ct ? "Contacts access: given" : "Contacts access: NOT given (unknown callers are not blocked until given)", ct);
+        status(ct ? "Contacts access: given" : "Contacts access: NOT given (unknown callers ring normally until given)", ct);
         if (!ct) button("Give contacts access", "btn_contacts",
                 v -> requestPermissions(new String[]{Manifest.permission.READ_CONTACTS}, REQ_CONTACTS));
 
+        int mins = store.windowMinutes();
         text("Rule: contacts always ring. Your spam list, hidden numbers and 140-series numbers are always blocked. "
-                + "Any other unknown number is blocked; if it calls again within 3 minutes, it rings.", 15, false);
+                + "Any other unknown number comes through SILENT (no ring); if it calls again within "
+                + mins + (mins == 1 ? " minute" : " minutes") + ", it rings.", 15, false);
+
+        heading("Repeat-call time");
+        text("Ring if an unknown number calls again within (minutes, " + Rules.MIN_WINDOW_MIN + " to "
+                + Rules.MAX_WINDOW_MIN + "):", 15, false);
+        EditText minIn = new EditText(this);
+        minIn.setInputType(InputType.TYPE_CLASS_NUMBER);
+        minIn.setText(String.valueOf(mins));
+        minIn.setTag("input_minutes");
+        root.addView(minIn);
+        button("Save minutes", "btn_save_minutes", v -> {
+            int m;
+            try { m = Integer.parseInt(minIn.getText().toString().trim()); } catch (NumberFormatException e) { m = -1; }
+            if (m < Rules.MIN_WINDOW_MIN || m > Rules.MAX_WINDOW_MIN) {
+                toast("Type a number from " + Rules.MIN_WINDOW_MIN + " to " + Rules.MAX_WINDOW_MIN);
+                return;
+            }
+            store.setWindowMinutes(m);
+            toast("Saved: " + m + (m == 1 ? " minute" : " minutes"));
+            refresh();
+        });
 
         heading("Spam list (blocked forever)");
         EditText in = new EditText(this);
@@ -93,9 +115,9 @@ public class MainActivity extends Activity {
             row(n, "Remove", "btn_remove_" + n, v -> { store.removeSpam(n); toast("Removed " + n); refresh(); });
         }
 
-        heading("Blocked calls");
+        heading("Blocked and silenced calls");
         List<String> log = store.log();
-        if (log.isEmpty()) text("No calls blocked yet.", 15, false);
+        if (log.isEmpty()) text("No calls blocked or silenced yet.", 15, false);
         SimpleDateFormat f = new SimpleDateFormat("dd MMM, hh:mm a", Locale.ENGLISH);
         for (String line : log) {
             String[] p = line.split("\\|", 3);

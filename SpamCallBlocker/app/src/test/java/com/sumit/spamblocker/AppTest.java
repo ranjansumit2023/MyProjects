@@ -51,18 +51,31 @@ public class AppTest {
         long t = 1_000_000_000L;
         Store s = new Store(app);
         assertEquals(Rules.Verdict.ALLOW_CONTACT, Screener.screen(app, "+91 99999 00000", false, t));
-        assertEquals(Rules.Verdict.BLOCK_UNKNOWN, Screener.screen(app, "+919876543210", false, t));
-        assertEquals(Rules.Verdict.ALLOW_URGENT_REPEAT, Screener.screen(app, "09876543210", false, t + 120_000));
-        assertEquals(Rules.Verdict.BLOCK_UNKNOWN, Screener.screen(app, "9876543210", false, t + 3_600_000));
+        assertEquals(3, s.windowMinutes()); // default
+        assertEquals(Rules.Verdict.SILENCE_UNKNOWN, Screener.screen(app, "+919876543210", false, t));
+        assertEquals(Rules.Verdict.ALLOW_REPEAT, Screener.screen(app, "09876543210", false, t + 120_000));
+        assertEquals(Rules.Verdict.SILENCE_UNKNOWN, Screener.screen(app, "9876543210", false, t + 3_600_000));
         assertEquals(Rules.Verdict.BLOCK_140_SERIES, Screener.screen(app, "1401112222", false, t));
         assertEquals(Rules.Verdict.BLOCK_HIDDEN, Screener.screen(app, null, true, t));
         s.addSpam("+91 99999 00000");
         assertEquals(Rules.Verdict.BLOCK_MARKED_SPAM, Screener.screen(app, "9999900000", false, t));
         List<String> log = s.log();
-        assertEquals(5, log.size());
-        assertTrue(log.get(0).contains("On your spam list"));
+        assertEquals(5, log.size()); // 2 silenced + 140 + hidden + spam (rang calls are not listed)
+        assertTrue(log.get(0).contains("on your spam list"));
+        assertTrue(log.get(log.size() - 1).contains("Silenced"));
         // data survives a fresh Store object (as after a phone restart)
         assertTrue(new Store(app).isSpam("9999900000"));
+    }
+
+    @Test public void customMinutesUsedByScreener() {
+        Store s = new Store(app);
+        long t = 2_000_000_000L;
+        s.setWindowMinutes(1);
+        assertEquals(Rules.Verdict.SILENCE_UNKNOWN, Screener.screen(app, "9111111111", false, t));
+        assertEquals(Rules.Verdict.SILENCE_UNKNOWN, Screener.screen(app, "9111111111", false, t + 90_000)); // 1.5 min > 1
+        s.setWindowMinutes(10);
+        assertEquals(Rules.Verdict.ALLOW_REPEAT, Screener.screen(app, "9111111111", false, t + 90_000 + 9 * 60_000));
+        assertEquals(10, new Store(app).windowMinutes()); // kept after restart
     }
 
     @Test public void noContactsAccessLetsUnknownRing() {
@@ -96,8 +109,10 @@ public class AppTest {
         return (Call.Details) m.invoke(null, pc);
     }
 
-    /** Runs the service on one call and returns true if it told Android to block. */
-    boolean serviceBlocks(String number, int presentation, int direction) throws Exception {
+    static final int RING = 0, BLOCK = 1, SILENT = 2;
+
+    /** Runs the service on one call and returns what it told Android: RING, BLOCK or SILENT. */
+    int serviceSays(String number, int presentation, int direction) throws Exception {
         BlockerService svc = Robolectric.setupService(BlockerService.class);
         List<Object[]> calls = new ArrayList<>();
         Class<?> adapterCls = Class.forName("com.android.internal.telecom.ICallScreeningAdapter");
@@ -111,21 +126,25 @@ public class AppTest {
         Object[] args = (Object[]) calls.get(0)[1];
         Object parcel = args[args.length - 1];
         Field dis = parcel.getClass().getDeclaredField("mShouldDisallowCall");
+        Field sil = parcel.getClass().getDeclaredField("mShouldSilenceCall");
         dis.setAccessible(true);
-        return (boolean) dis.get(parcel);
+        sil.setAccessible(true);
+        boolean b = (boolean) dis.get(parcel), q = (boolean) sil.get(parcel);
+        assertFalse("never both", b && q);
+        return b ? BLOCK : q ? SILENT : RING;
     }
 
     @Test public void realServiceBlocksAndAllows() throws Exception {
         int IN = Call.Details.DIRECTION_INCOMING, OUT = Call.Details.DIRECTION_OUTGOING;
         int OK = TelecomManager.PRESENTATION_ALLOWED;
-        assertFalse(serviceBlocks("+919999900000", OK, IN));        // contact rings
-        assertTrue(serviceBlocks("+919876543210", OK, IN));         // unknown blocked
-        assertFalse(serviceBlocks("+919876543210", OK, IN));        // same within 3 min rings
-        assertTrue(serviceBlocks("+911401234567", OK, IN));         // 140 blocked
-        assertTrue(serviceBlocks(null, TelecomManager.PRESENTATION_RESTRICTED, IN)); // hidden blocked
-        assertFalse(serviceBlocks("+911401234567", OK, OUT));       // your own outgoing call never touched
+        assertEquals(RING, serviceSays("+919999900000", OK, IN));    // contact rings
+        assertEquals(SILENT, serviceSays("+919876543210", OK, IN));  // unknown first call: comes through silent
+        assertEquals(RING, serviceSays("+919876543210", OK, IN));    // same number again within time: rings
+        assertEquals(BLOCK, serviceSays("+911401234567", OK, IN));   // 140 blocked
+        assertEquals(BLOCK, serviceSays(null, TelecomManager.PRESENTATION_RESTRICTED, IN)); // hidden blocked
+        assertEquals(RING, serviceSays("+911401234567", OK, OUT));   // your own outgoing call never touched
         new Store(app).addSpam("9999900000");
-        assertTrue(serviceBlocks("+919999900000", OK, IN));         // marked spam blocked even if contact
+        assertEquals(BLOCK, serviceSays("+919999900000", OK, IN));   // marked spam blocked even if contact
     }
 
     // ---------- Main screen: every button ----------
@@ -149,7 +168,7 @@ public class AppTest {
     @Test public void mainScreenButtons() {
         shadowOf(app).denyPermissions(Manifest.permission.READ_CONTACTS);
         Store s = new Store(app);
-        s.addLog(1_700_000_000_000L, "9123456789", "Unknown number");
+        s.addLog(1_700_000_000_000L, "9123456789", "Silenced: first call from unknown number");
         s.addLog(1_700_000_000_000L, "", "Hidden / private number");
 
         ActivityController<MainActivity> c = Robolectric.buildActivity(MainActivity.class).setup();
@@ -179,6 +198,25 @@ public class AppTest {
         a.onRequestPermissionsResult(pr.requestCode, pr.requestedPermissions, new int[]{0});
         assertTrue(screenText(a).contains("Contacts access: given"));
 
+        // Repeat-call minutes: shows 3, rejects bad values, saves good ones
+        assertTrue(screenText(a).contains("within 3 minutes"));
+        EditText mi = byTag(a, "input_minutes");
+        assertEquals("3", mi.getText().toString());
+        for (String bad : new String[]{"", "0", "61", "abc"}) {
+            ((EditText) byTag(a, "input_minutes")).setText(bad);
+            ((Button) byTag(a, "btn_save_minutes")).performClick();
+            assertEquals("bad value " + bad, 3, s.windowMinutes());
+        }
+        ((EditText) byTag(a, "input_minutes")).setText("1");
+        ((Button) byTag(a, "btn_save_minutes")).performClick();
+        assertEquals(1, s.windowMinutes());
+        assertTrue(screenText(a).contains("within 1 minute,"));
+        ((EditText) byTag(a, "input_minutes")).setText("10");
+        ((Button) byTag(a, "btn_save_minutes")).performClick();
+        assertEquals(10, s.windowMinutes());
+        assertTrue(screenText(a).contains("within 10 minutes"));
+        assertEquals("10", ((EditText) byTag(a, "input_minutes")).getText().toString());
+
         // Add to spam list: empty, then real number, then duplicate
         ((Button) byTag(a, "btn_add")).performClick();
         assertTrue(s.spamList().isEmpty());
@@ -204,6 +242,7 @@ public class AppTest {
         c.pause().stop().destroy();
         MainActivity b = Robolectric.buildActivity(MainActivity.class).setup().get();
         assertTrue(screenText(b).contains("9123456789"));
+        assertEquals("10", ((EditText) byTag(b, "input_minutes")).getText().toString());
         assertNotNull(byTag(b, "btn_remove_9123456789"));
     }
 }
