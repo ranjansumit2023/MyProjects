@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>My income tax return</title>
+<meta name="claude:search" content="A private desk for preparing and revising an Indian ITR-3 income tax return. The user uploads the filed return and tax papers, checks each figure against the papers, sees a draft beside the old return, approves it and gets a filing sheet. White page with a red-orange deadline block. Also called an income tax filer, ITR dashboard or tax return calculator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#141110,#f6efec);--soft:light-dark(#6a625e,#b5aaa5);--line:light-dark(#dcd6d3,#3a302c);--fill:light-dark(#f5f2f0,#1f1714);--hot:#ff4a1c;--hotink:light-dark(#b92a04,#ff8a68);--good:light-dark(#1b6b3a,#7fd39c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}html{scroll-padding-top:16px}
+.w{max-width:1180px;margin:auto;padding-inline:18px}
+h1,h2,.big{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.02;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:32px;margin-bottom:6px}h3{font-size:16px;margin:0}p{margin:0 0 12px;max-width:68ch}
+.hero{background:var(--hot);color:#160702}.hero .w{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 32px;padding-block:28px 24px;align-items:end}
+.hero .big{font-size:clamp(96px,22vw,210px);line-height:.78}.hero p{margin:10px 0 0;font-weight:600}.count{text-align:right}
+@media(max-width:640px){.hero .w{grid-template-columns:minmax(0,1fr)}.count{text-align:left;display:flex;gap:14px;align-items:end}}
+section{padding-block:36px 8px;border-top:1px solid var(--line)}section:first-of-type{border:0}
+.steps{display:flex;flex-wrap:wrap;gap:4px 18px;padding-block:16px;font-weight:600;font-size:15px}.steps a{color:var(--soft);text-decoration:none;padding:8px 0;min-height:44px;display:flex;align-items:center;gap:7px}.steps a.done{color:var(--good)}.steps a.now{color:var(--ink)}
+.ring{outline:4px solid #e3120b!important;outline-offset:4px}.steps a.now span{border:4px solid #e3120b;border-radius:50%;width:22px;height:22px;display:inline-block}
+.next{font-weight:600;color:var(--hotink);margin:0 0 14px}
+button,.btn{font:600 16px "Instrument Sans",system-ui,sans-serif;min-height:44px;padding:9px 18px;border:1.5px solid var(--ink);background:none;color:var(--ink);border-radius:4px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button.main,.btn.main{background:var(--hot);border-color:var(--hot);color:#160702}button.s{padding:6px 12px;font-size:14px}button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--hotink);outline-offset:2px}
+input,select,textarea{font:16px "Instrument Sans",system-ui,sans-serif;min-height:44px;padding:8px 10px;border:1.5px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);width:100%}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}input[type=file]:focus-visible+label{outline:3px solid var(--hotink);outline-offset:3px}
+#drop{background:var(--fill);border:2px dashed var(--line);border-radius:6px;padding:28px 20px;display:grid;gap:12px;justify-items:start;margin-bottom:18px}#drop.over{border-color:var(--hot)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 230px auto;gap:10px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--line)}.row small,.soft{color:var(--soft);font-size:14px}.row .acts{display:flex;gap:8px;flex-wrap:wrap}.row b{overflow-wrap:anywhere}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr)}}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-block:8px 20px}.qs label{font-weight:600;font-size:15px;display:grid;gap:6px;align-content:end}
+table{border-collapse:collapse;width:100%}th,td{text-align:right;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle;font-variant-numeric:tabular-nums}th:first-child,td:first-child{text-align:left;padding-left:0}thead th{font-size:14px;color:var(--soft);font-weight:600}
+.g th{font:800 22px "Sofia Sans Condensed","Arial Narrow",sans-serif;padding-top:22px;border-bottom:2px solid var(--ink)}
+#fig input{text-align:right;max-width:170px;margin-left:auto;display:block}#fig tr.ch input{border-color:var(--hot);border-width:2.5px}#fig .use{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}#fig .undo{margin-top:4px}
+#fig td small{display:block;color:var(--soft);font-size:13px;overflow-wrap:anywhere}
+@media(max-width:700px){#fig thead{display:none}#fig tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}#fig tr[hidden]{display:none}#fig td{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;align-items:center;border:0;padding:4px 0;text-align:right}#fig td:first-child{display:block;font-weight:600;text-align:left}#fig td:not(:first-child)::before{content:attr(data-l);color:var(--soft);font-size:14px;text-align:left}#fig .g{padding-bottom:0}#fig .g th{display:block;border:0;padding:12px 0 0}}
+.chk{display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:4px 16px;padding:12px 0;border-top:1px solid var(--line);align-items:start}.chk i{font-style:normal;font-weight:600;font-size:14px;padding-top:2px}.chk.stop i{color:var(--hotink)}.chk.ok i{color:var(--good)}.chk p{margin:0}@media(max-width:640px){.chk{grid-template-columns:minmax(0,1fr)}}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:22px;margin-block:16px 22px}.res .big{font-size:clamp(34px,3.6vw,44px);white-space:nowrap}
+.bar{background:var(--ink);color:var(--bg);padding:10px 0;font-size:15px}.bar button{color:inherit;border-color:currentColor;margin-left:10px}
+.pw{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;max-width:430px}.pw input{flex:1 1 180px}
+pre{white-space:pre;overflow:auto;max-height:420px;background:var(--fill);padding:16px;font-size:13px;border-radius:4px}
+details{margin-block:12px}summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}[hidden]{display:none!important}
+.acts2{display:flex;gap:10px;flex-wrap:wrap;margin-block:14px}footer{padding-block:28px 48px;color:var(--soft);font-size:14px}
+</style></head><body>
+<header class="hero"><div class="w"><div><h1>My income tax return</h1><p id="sub">ITR-3, assessment year 2026-27. Shares, options and all other income.</p><p id="dead"></p></div><div class="count"><div class="big" id="days"></div><b id="dayt"></b></div></div></header>
+<div class="bar" id="bar" role="status"><div class="w"><span id="bart">Opening your saved papers…</span><button class="s" id="retry" hidden>Try again</button></div></div>
+<main class="w">
+<nav class="steps" aria-label="Steps" id="steps"></nav>
+<section id="papers"><h2>Upload papers</h2><p class="next" id="n0"></p>
+<div id="drop"><h3>Drop files here, or choose them</h3><p>First the return filed by the CA. Then any of these: broker tax P&amp;L, Form 16, AIS, Form 26AS, bank interest, insurance and investment proofs. JSON, PDF, Excel or CSV.</p><div><input type="file" id="file" multiple accept=".json,.pdf,.xlsx,.xls,.csv,.txt"><label for="file" class="btn main" id="pick">Choose files</label></div><span class="soft">PAN, Aadhaar, phone and account numbers are hidden before a paper is saved or read. This page is private to you.</span></div>
+<div id="wait"></div><div id="list"></div>
+<label for="note"><h3 style="margin:18px 0 6px">What are you not satisfied with in the CA's return?</h3></label><textarea id="note" rows="3"></textarea></section>
+<section id="figures"><h2>Check the figures</h2><p class="next" id="n1"></p>
+<div class="qs"><label for="q-ad44">Used the 44AD scheme in the last 5 years?<select id="q-ad44"><option value="">Choose</option><option value="no">No</option><option value="yes">Yes</option></select></label>
+<label for="q-cash">Cash receipts and payments both 5% or less?<select id="q-cash"><option value="">Choose</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+<label for="q-regime">Tax regime<select id="q-regime"><option value="">As in the CA's return</option><option value="new">New regime</option><option value="old">Old regime</option></select></label>
+<label for="q-age">Age on 31 March 2026<select id="q-age"><option value="">As in the CA's return</option><option value="under60">Below 60</option><option value="60to79">60 to 79</option><option value="80plus">80 or above</option></select></label>
+<label for="q-first">Date the first return was filed<input type="date" id="q-first" min="2026-04-01" max="2027-03-31"></label></div>
+<div class="acts2"><button class="s" id="all" aria-pressed="false">Show empty lines too</button><button class="s" id="undoall">Undo all changes</button></div>
+<table id="fig"><thead><tr><th>Item</th><th id="cah">CA's return</th><th>Your papers say</th><th>Draft</th></tr></thead><tbody></tbody></table></section>
+<section id="checks"><h2>Checks</h2><p class="next" id="n2"></p><div id="chk"></div></section>
+<section id="draft"><h2 id="dh">Draft for your approval</h2><p class="next" id="n3"></p><div class="res" id="res"></div><table class="cmp"><thead><tr><th>Result</th><th id="cah2">CA's return</th><th>Draft</th></tr></thead><tbody id="cmp"></tbody></table>
+<div class="acts2"><button class="main" id="approve">Approve this draft</button><button id="unapprove" hidden>Withdraw approval</button></div><p id="apt" role="status"></p></section>
+<section id="file-it"><h2>File it</h2><p class="next" id="n4"></p><p>After you approve, tell Claude "file it". Claude fills the official portal in the browser on your laptop from the sheet below. You type only the password and the code sent to your phone.</p>
+<div class="acts2"><button id="save">Save filing sheet</button><button id="copy">Copy filing sheet</button></div><p id="filet" role="status"></p><details><summary>See the filing sheet</summary><pre id="sheet"></pre></details>
+<h3>After filing</h3><div class="qs"><label for="ack">Acknowledgement number<input id="ack" inputmode="numeric" maxlength="15"></label><label for="ackd">Date filed<input type="date" id="ackd"></label></div><div class="acts2"><button id="done">Record as filed</button><button id="undone" hidden>Remove this record</button></div><p id="donet" role="status"></p></section>
+<footer>The tax is worked out by the rules for income of 1 April 2025 to 31 March 2026. Interest is an estimate until the portal gives the final amount. This page does not send anything to the Income Tax Department.</footer>
+</main>
+<script src="engine.js"></script><script src="reader.js"></script><script src="checks.js"></script>
+<script src="app.js"></script></body></html>
