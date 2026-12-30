@@ -148,7 +148,8 @@
     }
     let best = null; // the law lets the taxpayer choose the order of set-off: take the one with least tax
     for (const c of cgOrders) {
-      const probe = run(c, []), live = ['os', 'hp', 'sl', 's20', 'lO', 'lA'].filter(k => probe.h[k] > 0);
+      // this year's business loss is used before any older loss, so every head with a profit counts here (Department rule 580)
+      const live = ['os', 'hp', 'sl', 's20', 'lO', 'lA'].filter(k => ({ os, hp, sl: f.stcgSlab, s20: f.stcg20, lO: f.ltcgOther, lA: f.ltcg112A })[k] > 0);
       for (const b of (bizNeg ? perms(live) : [live])) { const r = run(c, b); if (!best || r.tax.total < best.tax.total) best = r; }
     }
     const T = best.tax, preTds = pos(T.total - f.tds - f.tcs), adv = f.adv1 + f.adv2 + f.adv3 + f.adv4 + f.adv5;

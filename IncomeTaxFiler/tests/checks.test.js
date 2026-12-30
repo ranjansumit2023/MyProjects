@@ -24,3 +24,9 @@ test("notices when the CA's result is wrong", () => {
   a.ok(C.build(S(), [paper()], day).checks.some(c => c.id === 'recalc' && c.level === 'look')); const w = C.build(S(), [paper()], day).was;
   a.ok(C.build(S(), [paper({ 'PartB-TI.TotalIncome': w.TI, 'PartB_TTI.ComputationOfTaxLiability.NetTaxLiability': w.tax })], day).checks.some(c => c.id === 'recalc' && c.level === 'ok'));
 });
+test('F&O filed as speculation is caught, and is settled when it is moved', () => {
+  const p = { id: 'c', name: 'c.pdf', at: 1, type: 'computation', status: 'read', figures: { grossSalary: 3000000, dividend: 10000, ltcg112A: 200000, specProfit: -500000 }, lines: { specProfit: 'FUTURE & OPTIONS Loss from speculation business 500000' }, ca: null, regime: 'new' };
+  const v = C.build(S({ answers: { ad44: 'no' } }), [p], day); a.ok(ids(v).includes('fospec')); a.equal(v.was.cf.spec, 500000); a.equal(v.was.cf.biz, 0);
+  const w = C.build(S({ answers: { ad44: 'no' }, edits: { specProfit: 0, foProfit: -500000 } }), [p], day); a.deepEqual(ids(w), []); a.equal(w.now.cf.biz, 290000); a.equal(w.now.cf.spec, 0); a.ok(w.now.TI < w.was.TI);
+  const q = { ...p, lines: { specProfit: 'Intraday equity loss 500000' } }; a.ok(!C.build(S(), [q], day).checks.some(c => c.id === 'fospec'));
+});

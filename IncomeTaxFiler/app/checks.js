@@ -60,6 +60,11 @@
       if (o.ca && o.ca.cfBiz != null && Math.abs(o.ca.cfBiz - o.was.cf.biz) > 10) add('look', 'cfbiz', 'F&O loss carried forward looks wrong', 'By the rules ' + inr(o.was.cf.biz) + ' should go to next year. The return shows ' + inr(o.ca.cfBiz) + '.');
       if (o.ca && o.ca.refund > 0) add('look', 'refund', 'A refund was claimed in the first return', 'If the ' + inr(o.ca.refund) + ' has already reached your bank, it must be counted when the revised return is filed.');
     }
+    const specLine = (o.fr && o.fr.lines && o.fr.lines.specProfit) || '';
+    if (o.filed.specProfit && /f\s*&\s*o|futures?\b|options?\b|derivative/i.test(specLine)) {
+      if (f.specProfit === o.filed.specProfit) add('stop', 'fospec', 'F&O was filed as speculation', 'F&O traded on the exchange is ordinary business by section 43(5)(d), not speculation. Move ' + inr(f.specProfit) + ' from the intraday line to the F&O line. As speculation, a loss cannot be used against other income and lasts only 4 years.');
+      else add('ok', 'fospec', 'F&O moved out of speculation', 'The CA filed ' + inr(o.filed.specProfit) + ' of F&O as speculation. The draft treats it as ordinary business, as section 43(5)(d) says.');
+    }
     if (f.othBiz && !f.foTurnover && !f.foProfit) add('look', 'focols', 'F&O is not in the F&O columns', 'There is business income of ' + inr(f.othBiz) + ' but nothing in the F&O lines (12c and 12d). ITR-3 has separate lines for F&O.');
     if (!biz) add('look', 'nofo', 'No F&O shown', 'You trade options, but this draft has no F&O figure.');
     if (f.foProfit && !f.foTurnover) add('look', 'foturn', 'F&O turnover is missing', 'A profit or loss is shown without turnover. The portal needs both.');

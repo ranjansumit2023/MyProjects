@@ -50,3 +50,11 @@ test('1,000 random people agree with the second calculator', () => {
   const bad = cases.map((x, i) => [E.compute(x.f, x).tax, other[i], i]).filter(x => Math.abs(x[0] - x[1]) > 1);
   a.equal(bad.length, 0, JSON.stringify([bad.length, bad.slice(0, 5), bad[0] && cases[bad[0][2]]]));
 });
+test("this year's business loss is used up before any older loss (Department rule 580)", () => {
+  const E = require('../app/engine.js'), A = require('node:assert'), o = { regime: 'new', age: 'under60', onTime: true };
+  const r = E.compute({ ...E.blank(), grossSalary: 3000000, ltcg112A: 200000, ltcgOther: 30000, dividend: 10000, foProfit: -500000, bfSTCL: 900000 }, o);
+  A.equal(r.cf.biz, 260000); A.equal(r.cf.stcl, 900000); A.equal(r.TI, 2925000);
+  let x = 7; const rnd = m => { x = (x * 1103515245 + 12345) % 2147483648; return x % m; };
+  for (let i = 0; i < 2000; i++) { const f = { ...E.blank(), grossSalary: rnd(5e6), foProfit: -rnd(9e5), bfSTCL: rnd(9e5), stcg20: rnd(3e5), stcgSlab: rnd(2e5), ltcg112A: rnd(4e5), ltcgOther: rnd(2e5), savInt: rnd(3e4), dividend: rnd(3e4) };
+    const inc = f.stcg20 + f.stcgSlab + f.ltcg112A + f.ltcgOther + f.savInt + f.dividend; A.equal(E.compute(f, o).cf.biz, Math.max(0, -f.foProfit - inc)); }
+});
